@@ -1,0 +1,2146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OBD2 Telemetry Scanner — Black &amp; Grey Diagnostic Suite</title>
+  <style>
+    /* =========================================================================
+       PURE BLACK & MONOCHROME GREY DESIGN SYSTEM (ZERO BLUE ACCENT THEME)
+       ========================================================================= */
+    :root {
+      --bg-canvas: #050607;
+      --bg-surface: #0b0d10;
+      --bg-card: #111419;
+      --bg-input: #07080a;
+      --line-hair: #20252e;
+      --line-mid: #343b48;
+      --line-bright: #9ca3af;
+      --ink-primary: #f3f4f6;
+      --ink-secondary: #9ca3af;
+      --ink-muted: #6b7280;
+      --wm-ink: rgba(160, 168, 180, 0.045);
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --bad: #f87171;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      line-height: 1.48;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Subtle Repeating Grey Watermark Layer */
+    .bg-watermarks {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3.5rem 2rem;
+      padding: 2rem;
+      transform: rotate(-16deg) scale(1.22);
+      user-select: none;
+    }
+
+    .wm-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--wm-ink);
+      font-family: var(--font-mono);
+      font-weight: 800;
+    }
+
+    .wm-cell svg {
+      width: 56px;
+      height: 56px;
+      stroke: var(--wm-ink);
+      margin-bottom: 0.4rem;
+    }
+
+    .wm-main {
+      font-size: 1.08rem;
+      letter-spacing: 0.2em;
+    }
+
+    .wm-sub {
+      font-size: 0.68rem;
+      letter-spacing: 0.28em;
+      margin-top: 0.15rem;
+    }
+
+    .app-root {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Header Bar */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(5, 6, 7, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line-hair);
+      padding: 0.8rem 1.2rem;
+    }
+
+    .header-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .logo-badge-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: #12151b;
+      border: 1px solid var(--line-mid);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .app-heading {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--ink-primary);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .app-tagline {
+      font-size: 0.74rem;
+      color: var(--ink-secondary);
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Pills */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.2rem 0.58rem;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .tag-grey { background: rgba(160, 168, 180, 0.14); color: #e5e7eb; border: 1px solid rgba(160, 168, 180, 0.32); }
+    .tag-ok { background: rgba(52, 211, 153, 0.14); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.35); }
+    .tag-warn { background: rgba(251, 191, 36, 0.14); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.35); }
+    .tag-bad { background: rgba(248, 113, 113, 0.14); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.35); }
+
+    /* Buttons */
+    button {
+      font-family: var(--font-sans);
+      border: none;
+      border-radius: 11px;
+      font-weight: 600;
+      font-size: 0.8rem;
+      padding: 0.58rem 0.88rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-light {
+      background: #e5e7eb;
+      color: #07080a;
+      font-weight: 700;
+    }
+    .btn-light:hover { background: #ffffff; }
+
+    .btn-grey {
+      background: #151920;
+      color: #f3f4f6;
+      border: 1px solid var(--line-mid);
+    }
+    .btn-grey:hover { background: #1e232d; border-color: #6b7280; }
+
+    .btn-danger {
+      background: rgba(248, 113, 113, 0.14);
+      color: #fca5a5;
+      border: 1px solid rgba(248, 113, 113, 0.38);
+    }
+    .btn-danger:hover { background: rgba(248, 113, 113, 0.24); }
+
+    /* Workspace Layout */
+    main {
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+      flex: 1;
+    }
+
+    .surface-card {
+      background: rgba(11, 13, 16, 0.93);
+      border: 1px solid var(--line-hair);
+      border-radius: 16px;
+      padding: 1.1rem;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .surface-card::after {
+      content: "OBD2 • CAN BUS • TELEMETRY • ECU";
+      position: absolute;
+      right: 14px;
+      bottom: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      color: rgba(160, 168, 180, 0.08);
+      pointer-events: none;
+    }
+
+    .section-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .section-top h2 {
+      font-size: 0.9rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-primary);
+    }
+
+    .section-desc {
+      font-size: 0.75rem;
+      color: var(--ink-secondary);
+      margin-top: 0.12rem;
+    }
+
+    /* Brand Logo Grid */
+    .brands-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 0.6rem;
+    }
+
+    @media (max-width: 1120px) {
+      .brands-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (max-width: 540px) {
+      .brands-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .brand-tile {
+      background: var(--bg-card);
+      border: 1.5px solid var(--line-hair);
+      border-radius: 13px;
+      padding: 0.75rem 0.45rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      cursor: pointer;
+      min-height: 94px;
+      transition: transform 0.14s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .brand-tile:hover {
+      border-color: #6b7280;
+      background: #171b22;
+      transform: translateY(-2px);
+    }
+
+    .brand-tile.active {
+      border-color: #e5e7eb;
+      background: #1a1e26;
+      box-shadow: 0 0 0 1px rgba(229, 231, 235, 0.3);
+    }
+
+    .brand-tile svg {
+      width: 42px;
+      height: 32px;
+      display: block;
+    }
+
+    .brand-tile span {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    /* Vehicle Model + Auto-Detection & Identity Bar */
+    .identity-bar {
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--line-hair);
+      display: grid;
+      grid-template-columns: 1.15fr 1.85fr;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    @media (max-width: 880px) {
+      .identity-bar { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      margin-bottom: 0.3rem;
+    }
+
+    select, input[type="text"] {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--line-hair);
+      color: var(--ink-primary);
+      padding: 0.6rem 0.75rem;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      outline: none;
+    }
+
+    select:focus, input[type="text"]:focus {
+      border-color: var(--line-bright);
+    }
+
+    .identity-tiles {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.6rem;
+    }
+
+    @media (max-width: 640px) {
+      .identity-tiles { grid-template-columns: 1fr; }
+    }
+
+    .id-box {
+      background: var(--bg-card);
+      border: 1px solid var(--line-hair);
+      border-radius: 11px;
+      padding: 0.65rem 0.78rem;
+    }
+
+    .id-box small {
+      display: block;
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    .id-box strong {
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      color: var(--ink-primary);
+      word-break: break-all;
+    }
+
+    /* Supported PIDs Matrix */
+    .pid-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 0.5rem;
+    }
+
+    .pid-cell {
+      background: var(--bg-card);
+      border: 1px solid var(--line-hair);
+      border-radius: 10px;
+      padding: 0.52rem 0.68rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem;
+      font-size: 0.73rem;
+    }
+
+    .pid-cell.is-supported {
+      border-color: rgba(52, 211, 153, 0.35);
+      background: rgba(52, 211, 153, 0.05);
+    }
+
+    .pid-cell.is-unsupported {
+      opacity: 0.55;
+    }
+
+    /* Simulator Strip */
+    .sim-controls {
+      margin-top: 0.9rem;
+      padding-top: 0.9rem;
+      border-top: 1px dashed var(--line-hair);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+    }
+
+    .slider-group {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: #e5e7eb;
+      cursor: pointer;
+    }
+
+    /* 12 Live Telemetry Gauges + Battery Voltage */
+    .telemetry-13-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.8rem;
+    }
+
+    @media (max-width: 1120px) {
+      .telemetry-13-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 760px) {
+      .telemetry-13-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 480px) {
+      .telemetry-13-grid { grid-template-columns: 1fr; }
+    }
+
+    .sensor-card {
+      background: var(--bg-card);
+      border: 1px solid var(--line-hair);
+      border-radius: 13px;
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.45rem;
+    }
+
+    .sensor-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+    }
+
+    .sensor-val-row {
+      display: flex;
+      align-items: baseline;
+      gap: 0.35rem;
+    }
+
+    .sensor-val {
+      font-family: var(--font-mono);
+      font-size: 1.58rem;
+      font-weight: 800;
+      color: var(--ink-primary);
+    }
+
+    .sensor-unit {
+      font-size: 0.74rem;
+      color: var(--ink-secondary);
+      font-weight: 600;
+    }
+
+    .sensor-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      color: var(--ink-muted);
+    }
+
+    .bar-bg {
+      width: 100%;
+      height: 5px;
+      background: #07080a;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: #d1d5db;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* Extra Vehicle Systems + CAN Header Probe */
+    .modules-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .mod-card {
+      background: var(--bg-card);
+      border: 1px solid var(--line-hair);
+      border-radius: 13px;
+      padding: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.6rem;
+    }
+
+    .mod-en {
+      font-size: 0.75rem;
+      color: var(--ink-secondary);
+    }
+
+    .mod-si {
+      font-size: 0.73rem;
+      color: #d1d5db;
+      background: var(--bg-input);
+      border: 1px solid var(--line-hair);
+      border-radius: 8px;
+      padding: 0.42rem 0.58rem;
+    }
+
+    /* Full 5-System Scan */
+    .scan-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 1px solid var(--line-hair);
+    }
+
+    .scan-progress-box {
+      margin-top: 0.85rem;
+      background: var(--bg-input);
+      border: 1px solid var(--line-hair);
+      border-radius: 11px;
+      padding: 0.72rem 0.9rem;
+    }
+
+    .scan-progress-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.77rem;
+      font-weight: 700;
+      color: #e5e7eb;
+      margin-bottom: 0.38rem;
+    }
+
+    .scan-results-grid {
+      margin-top: 0.95rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .report-card {
+      background: var(--bg-card);
+      border: 1px solid var(--line-hair);
+      border-radius: 13px;
+      padding: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.6rem;
+    }
+
+    .report-card.ok { border-left: 4px solid var(--ok); }
+    .report-card.warn { border-left: 4px solid var(--warn); }
+    .report-card.bad { border-left: 4px solid var(--bad); }
+
+    .mini-kv {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+      background: var(--bg-input);
+      border: 1px solid var(--line-hair);
+      border-radius: 9px;
+      padding: 0.5rem;
+    }
+
+    .mini-kv div small {
+      display: block;
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .mini-kv div span {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    /* Bottom Split: Multi-Mode DTCs & Raw AT/PID Terminal */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 1.1rem;
+    }
+
+    @media (max-width: 980px) {
+      .bottom-grid { grid-template-columns: 1fr; }
+    }
+
+    .mode-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.7rem;
+    }
+
+    .mode-tab {
+      padding: 0.4rem 0.72rem;
+      font-size: 0.74rem;
+      background: var(--bg-card);
+      color: var(--ink-secondary);
+      border: 1px solid var(--line-hair);
+    }
+
+    .mode-tab.active {
+      background: #e5e7eb;
+      color: #07080a;
+      border-color: #e5e7eb;
+      font-weight: 700;
+    }
+
+    .dtc-items {
+      margin-top: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .dtc-row-card {
+      background: var(--bg-card);
+      border: 1px solid var(--line-hair);
+      border-left: 4px solid var(--bad);
+      border-radius: 12px;
+      padding: 0.78rem;
+    }
+
+    .serial-console {
+      background: #040506;
+      border: 1px solid var(--line-hair);
+      border-radius: 11px;
+      padding: 0.7rem;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      margin: 0.65rem 0;
+    }
+
+    .quick-cmds {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-top: 0.55rem;
+    }
+
+    .q-chip {
+      background: #151920;
+      color: #d1d5db;
+      border: 1px solid var(--line-hair);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      padding: 0.25rem 0.52rem;
+      border-radius: 7px;
+    }
+    .q-chip:hover { background: #202632; color: #fff; }
+
+    .serial-form {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .serial-form input {
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+    }
+
+    /* Toast & Confirmation Modal */
+    .toast-popup {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 60;
+      max-width: 390px;
+      background: #151920;
+      border: 1px solid #9ca3af;
+      color: var(--ink-primary);
+      padding: 0.78rem 1rem;
+      border-radius: 13px;
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.7rem;
+      font-size: 0.8rem;
+    }
+
+    .confirm-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .confirm-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--line-mid);
+      border-radius: 16px;
+      max-width: 430px;
+      width: 100%;
+      padding: 1.25rem;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- Subtle Grey Background Watermarks -->
+  <div class="bg-watermarks" aria-hidden="true">
+    <div class="wm-cell">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <div class="wm-main">OBD2 • CAN BUS</div>
+      <div class="wm-sub">TELEMETRY • ECU</div>
+    </div>
+    <div class="wm-cell">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><path d="M2 12h4l3-7 6 14 3-7h4"/></svg>
+      <div class="wm-main">TELEMETRY • ECU</div>
+      <div class="wm-sub">OBD2 • CAN BUS</div>
+    </div>
+    <div class="wm-cell">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg>
+      <div class="wm-main">OBD2 • CAN BUS</div>
+      <div class="wm-sub">TELEMETRY • ECU</div>
+    </div>
+    <div class="wm-cell">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><path d="M2 12h4l3-7 6 14 3-7h4"/></svg>
+      <div class="wm-main">TELEMETRY • ECU</div>
+      <div class="wm-sub">OBD2 • CAN BUS</div>
+    </div>
+    <div class="wm-cell">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg>
+      <div class="wm-main">OBD2 • CAN BUS</div>
+      <div class="wm-sub">TELEMETRY • ECU</div>
+    </div>
+    <div class="wm-cell">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <div class="wm-main">OBD2 • CAN BUS</div>
+      <div class="wm-sub">TELEMETRY • ECU</div>
+    </div>
+  </div>
+
+  <div class="app-root">
+    <!-- 1. TOP HEADER BAR -->
+    <header>
+      <div class="header-container">
+        <div class="title-group">
+          <div class="logo-badge-box" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e5e7eb" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="4" width="16" height="16" rx="3"></rect>
+              <path d="M9 9h6v6H9z"></path>
+              <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 15h3M1 9h3M1 15h3"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="app-heading">
+              <span>OBD2 TELEMETRY SCANNER</span>
+              <span id="liveConnBadge" class="tag tag-grey">STANDBY</span>
+            </div>
+            <div class="app-tagline">ELM327 BLE &amp; ECU Simulator • Full Vehicle Telemetry, DTCs &amp; CAN Diagnostics</div>
+          </div>
+        </div>
+
+        <div class="header-controls">
+          <button id="btnHeaderDemo" class="btn-grey" onclick="toggleSimulator()">
+            <span id="headerDemoText">Demo: Healthy / Faulty</span>
+          </button>
+          <button id="btnHeaderBle" class="btn-light" onclick="connectBLEAdapter()">
+            <span>Connect BLE OBD2</span>
+          </button>
+          <button class="btn-grey" onclick="downloadScannerHTML()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Download App (.html)</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Toast Notification -->
+    <div id="toastPopup" class="toast-popup hidden" role="status">
+      <span id="toastText">Ready</span>
+      <button class="btn-grey" style="padding:0.2rem 0.5rem;" onclick="closeToast()">✕</button>
+    </div>
+
+    <!-- Clear Codes Confirmation Modal -->
+    <div id="clearConfirmModal" class="confirm-overlay hidden">
+      <div class="confirm-card">
+        <h3 style="font-size:1.02rem; font-weight:800; color:#f87171; margin-bottom:0.45rem;">
+          Clear Diagnostic Trouble Codes (Mode 04)?
+        </h3>
+        <p style="font-size:0.81rem; color:#d1d5db; margin-bottom:1.1rem;">
+          This sends <code style="font-family:var(--font-mono); color:#f3f4f6;">04</code> to clear stored/pending emission fault codes and reset the Check Engine Light (MIL). Keep Ignition <strong>ON</strong> and Engine <strong>OFF</strong>.
+        </p>
+        <div style="display:flex; justify-content:flex-end; gap:0.55rem;">
+          <button class="btn-grey" onclick="closeClearConfirm()">Cancel</button>
+          <button class="btn-danger" onclick="performClearDTC()">Yes, Clear Codes</button>
+        </div>
+      </div>
+    </div>
+
+    <main>
+
+      <!-- 2. BRAND LOGO SELECTOR + AUTO-DETECTION & VEHICLE IDENTITY BAR -->
+      <section class="surface-card">
+        <div class="section-top">
+          <div>
+            <h2>Brand Logo Selector &amp; Vehicle Identity</h2>
+            <p class="section-desc">Select brand emblem &amp; model; auto-reads VIN (Mode 09 PID 02) and supported PIDs on connect.</p>
+          </div>
+          <span id="canProtocolTag" class="tag tag-grey">ISO 15765-4 CAN • HDR 7DF</span>
+        </div>
+
+        <div id="brandLogoGrid" class="brands-grid"></div>
+
+        <div class="identity-bar">
+          <div>
+            <label for="modelDropdown">Model &amp; Engine (<span id="selectedBrandTitle">Toyota</span>)</label>
+            <select id="modelDropdown" onchange="onModelChanged()"></select>
+          </div>
+
+          <div class="identity-tiles">
+            <div class="id-box">
+              <small>VIN Number (0902)</small>
+              <strong id="vinValue">-- NOT READ --</strong>
+            </div>
+            <div class="id-box">
+              <small>ECU Profile</small>
+              <strong id="ecuProfileValue">Toyota TCCS / Denso CAN</strong>
+            </div>
+            <div class="id-box">
+              <small>Engine / Powertrain</small>
+              <strong id="engineSpecValue">1.5L 1NZ-FE / 1.8L 2ZR-FAE</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Connection & Demo Simulator Controls -->
+        <div class="sim-controls">
+          <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;">
+            <span id="connStatusDetail" style="font-size:0.78rem; color:#d1d5db;">
+              Plug ELM327 BLE adapter into 16-pin OBD2 port (Ignition ON) or enable Demo Simulator.
+            </span>
+            <button id="btnDisconnectLink" class="btn-danger hidden" style="padding:0.4rem 0.7rem; font-size:0.74rem;" onclick="disconnectLink()">Disconnect</button>
+            <button class="btn-grey" style="padding:0.4rem 0.7rem; font-size:0.74rem;" onclick="fetchVINOnly()">Read VIN (0902)</button>
+          </div>
+
+          <div id="simPanelControls" class="hidden" style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap; flex:1; justify-content:flex-end;">
+            <div class="slider-group">
+              <span class="tag tag-grey">THROTTLE</span>
+              <input id="simThrottle" type="range" min="0" max="100" value="18" oninput="updateThrottleLabel(this.value)" />
+              <span id="simThrottleLabel" style="font-family:var(--font-mono); font-size:0.78rem; color:#f3f4f6; min-width:36px;">18%</span>
+            </div>
+            <button class="btn-grey" style="padding:0.42rem 0.72rem; font-size:0.74rem;" onclick="toggleHealthyFaulty()">
+              Sim Mode: <strong id="simModeText" style="color:#fbbf24; margin-left:3px;">Faulty</strong>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. SUPPORTED PIDS MATRIX (MODE 01 PIDS 00, 20, 40) -->
+      <section class="surface-card">
+        <div class="section-top">
+          <div>
+            <h2>Auto-Detected Supported PIDs (Mode 01: 00 / 20 / 40)</h2>
+            <p class="section-desc">Visual indicator matrix showing supported vs unsupported PIDs on the connected ECU.</p>
+          </div>
+          <div style="display:flex; align-items:center; gap:0.5rem;">
+            <span id="pidSupportSummary" class="tag tag-grey">0 / 12 SUPPORTED</span>
+            <button class="btn-grey" style="padding:0.42rem 0.72rem; font-size:0.74rem;" onclick="scanSupportedPIDs()">Detect PIDs</button>
+          </div>
+        </div>
+        <div id="supportedPidMatrix" class="pid-grid"></div>
+      </section>
+
+      <!-- 4. LIVE TELEMETRY DASHBOARD (12 SENSORS + BATTERY VOLTAGE) -->
+      <section class="surface-card">
+        <div class="section-top">
+          <div>
+            <h2>Live Telemetry Dashboard (12 Sensors + Battery Voltage)</h2>
+            <p class="section-desc">Real-time OBD-II PIDs with support/activity status per sensor card.</p>
+          </div>
+          <span id="streamStateTag" class="tag tag-grey">STREAM IDLE</span>
+        </div>
+
+        <div id="liveTelemetryGrid" class="telemetry-13-grid"></div>
+      </section>
+
+      <!-- 5. ADDITIONAL VEHICLE SYSTEMS & CUSTOM CAN HEADER PROBE -->
+      <section class="surface-card">
+        <div class="section-top">
+          <div>
+            <h2>Additional Vehicle Systems &amp; Custom CAN Probe (ATSH)</h2>
+            <p class="section-desc">Engine/PCM, ABS/Brakes, SRS Airbag, Hybrid/EV, Automatic/CVT Transmission, BCM/Body + custom CAN header query.</p>
+          </div>
+          <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
+            <input id="customCanHeader" type="text" placeholder="Header (e.g. 7E2)" style="width:125px; font-family:var(--font-mono); text-transform:uppercase;" />
+            <input id="customProbePid" type="text" placeholder="PID (e.g. 0100)" style="width:115px; font-family:var(--font-mono); text-transform:uppercase;" />
+            <button class="btn-grey" onclick="runCustomCANProbe()">Query Module</button>
+          </div>
+        </div>
+
+        <div id="extraModulesGrid" class="modules-grid"></div>
+      </section>
+
+      <!-- 6. FULL VEHICLE SCAN (5 SUBSYSTEMS) -->
+      <section class="surface-card">
+        <div class="scan-header-row">
+          <div>
+            <div style="display:flex; align-items:center; gap:0.55rem; flex-wrap:wrap;">
+              <h2 style="font-size:0.98rem; text-transform:none; letter-spacing:0;">Full Vehicle System Scan</h2>
+              <span id="fullScanHealthTag" class="tag tag-grey">NOT SCANNED</span>
+            </div>
+            <p class="section-desc">
+              Step-by-step scan: (1) Spark Plugs &amp; Ignition Coils, (2) Engine &amp; Emission Sensors, (3) Fuel Injectors &amp; Fuel Trim, (4) Fault Codes (DTC), (5) ECU, Readiness &amp; Battery/Charging.
+            </p>
+          </div>
+
+          <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
+            <button id="btnRunSystemScan" class="btn-light" onclick="runFullSystemScan()">Run Full System Scan</button>
+            <button class="btn-danger" onclick="openClearConfirm()">Clear Codes (04)</button>
+          </div>
+        </div>
+
+        <div id="fullScanProgress" class="scan-progress-box hidden">
+          <div class="scan-progress-top">
+            <span id="fullScanStepLabel">Preparing scan...</span>
+            <span id="fullScanPctLabel" style="font-family:var(--font-mono);">0%</span>
+          </div>
+          <div class="bar-bg" style="height:8px;">
+            <div id="fullScanBar" class="bar-fill" style="background:#e5e7eb;"></div>
+          </div>
+        </div>
+
+        <div id="fullScanCardsGrid" class="scan-results-grid">
+          <div style="grid-column:1 / -1; text-align:center; padding:1.45rem 1rem; border:1px dashed var(--line-hair); border-radius:12px; color:var(--ink-muted); font-size:0.82rem;">
+            Connect BLE OBD2 or start Demo Simulator, then click <strong>Run Full System Scan</strong>.
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. MULTI-MODE DTC SCANNER (03 / 07 / 0A / 04) & 8. RAW AT/PID TERMINAL -->
+      <section class="bottom-grid">
+        <div class="surface-card">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; flex-wrap:wrap;">
+            <div>
+              <h2 style="font-size:0.94rem; text-transform:none; letter-spacing:0;">Multi-Mode DTC Scanner (03 / 07 / 0A / 04)</h2>
+              <p class="section-desc">Decodes P/C/B/U fault codes with Sinhala + English descriptions</p>
+            </div>
+            <div style="display:flex; gap:0.45rem;">
+              <button class="btn-grey" onclick="readDTCsByMode('03')">Stored (03)</button>
+              <button class="btn-grey" onclick="readDTCsByMode('07')">Pending (07)</button>
+              <button class="btn-grey" onclick="readDTCsByMode('0A')">Perm (0A)</button>
+              <button class="btn-danger" style="padding:0.45rem 0.72rem; font-size:0.75rem;" onclick="openClearConfirm()">Clear (04)</button>
+            </div>
+          </div>
+
+          <div class="mode-tabs">
+            <button id="dtcTab03" class="mode-tab active" onclick="selectDtcView('03')">Stored DTCs (03)</button>
+            <button id="dtcTab07" class="mode-tab" onclick="selectDtcView('07')">Pending DTCs (07)</button>
+            <button id="dtcTab0A" class="mode-tab" onclick="selectDtcView('0A')">Permanent DTCs (0A)</button>
+          </div>
+
+          <div id="dtcResultsContainer" class="dtc-items">
+            <div style="padding:1.25rem; text-align:center; border:1px dashed var(--line-hair); border-radius:12px; color:var(--ink-muted); font-size:0.81rem;">
+              Click Stored (03), Pending (07), Perm (0A), or Run Full System Scan.
+            </div>
+          </div>
+        </div>
+
+        <div class="surface-card">
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <div>
+              <h2 style="font-size:0.94rem; text-transform:none; letter-spacing:0;">Raw AT / PID Serial Terminal</h2>
+              <p class="section-desc">Send custom AT or OBD-II hex commands and inspect responses</p>
+            </div>
+            <button class="btn-grey" style="padding:0.38rem 0.68rem; font-size:0.74rem;" onclick="clearSerialLog()">Clear</button>
+          </div>
+
+          <div class="quick-cmds">
+            <button class="q-chip" onclick="sendCustomSerial('ATZ')">ATZ</button>
+            <button class="q-chip" onclick="sendCustomSerial('ATE0')">ATE0</button>
+            <button class="q-chip" onclick="sendCustomSerial('ATSP0')">ATSP0</button>
+            <button class="q-chip" onclick="sendCustomSerial('ATRV')">ATRV</button>
+            <button class="q-chip" onclick="sendCustomSerial('0100')">0100</button>
+            <button class="q-chip" onclick="sendCustomSerial('0902')">0902</button>
+            <button class="q-chip" onclick="sendCustomSerial('010C')">010C</button>
+            <button class="q-chip" onclick="sendCustomSerial('03')">03</button>
+          </div>
+
+          <div id="serialLogBox" class="serial-console">
+            <div style="color:#6b7280;">// ELM327 Raw Serial Console Ready.</div>
+          </div>
+
+          <form class="serial-form" onsubmit="onSerialFormSubmit(event)">
+            <input id="serialCmdInput" type="text" placeholder="Enter AT or PID (e.g. ATZ, 010C, 0902, 03)" />
+            <button type="submit" class="btn-light" style="padding:0.55rem 0.95rem;">Send</button>
+          </form>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    /**
+     * BRAND CATALOG WITH CRISP CUSTOM SVG LOGOS
+     */
+    const BRAND_LIST = [
+      {
+        id: "Toyota", name: "Toyota", protocol: "ISO 15765-4 CAN • 11-bit 500k",
+        ecu: "Toyota TCCS / Denso CAN", idleRpm: 720, mafBase: 2.3,
+        vin: "JTDBR32E960123456",
+        svg: `<svg viewBox="0 0 64 44" fill="none"><ellipse cx="32" cy="22" rx="26" ry="16" stroke="#f3f4f6" stroke-width="2.8"/><ellipse cx="32" cy="22" rx="9" ry="15.5" stroke="#9ca3af" stroke-width="2.5"/><path d="M8 19C17 24 47 24 56 19" stroke="#9ca3af" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+        models: [
+          { name: "Premio / Allion (NZT260 / ZRT260)", spec: "1.5L 1NZ-FE / 1.8L 2ZR-FAE" },
+          { name: "Axio / Corolla (NZE161 / ZRE172)", spec: "1.5L 1NZ-FE / 1.8L Hybrid" },
+          { name: "Prius / Aqua (ZVW30 / NHP10)", spec: "1.8L 2ZR-FXE / 1.5L Hybrid" },
+          { name: "Land Cruiser Prado (TRJ150 / GDJ150)", spec: "2.7L 2TR-FE / 2.8L 1GD-FTV" }
+        ]
+      },
+      {
+        id: "Honda", name: "Honda", protocol: "ISO 15765-4 CAN • 29-bit 500k",
+        ecu: "Honda PGM-FI / Keihin CAN", idleRpm: 750, mafBase: 2.4,
+        vin: "JHMFC1630HX004821",
+        svg: `<svg viewBox="0 0 64 44" fill="none"><rect x="10" y="6" width="44" height="32" rx="7" stroke="#f3f4f6" stroke-width="2.6"/><path d="M21 13V31M43 13V31M21 22.5C27 21.5 37 21.5 43 22.5" stroke="#d1d5db" stroke-width="3" stroke-linecap="round"/></svg>`,
+        models: [
+          { name: "Vezel / HR-V (RU1 / RU3)", spec: "1.5L L15B i-VTEC / i-DCD" },
+          { name: "Civic (FC1 / FK7 / FD1)", spec: "1.5L VTEC Turbo / 1.8L R18A" },
+          { name: "Fit / Grace (GP5 / GK3)", spec: "1.5L Earth Dreams Hybrid" }
+        ]
+      },
+      {
+        id: "Nissan", name: "Nissan", protocol: "ISO 15765-4 CAN • 11-bit 500k",
+        ecu: "Nissan ECCS / Hitachi CAN", idleRpm: 740, mafBase: 2.5,
+        vin: "JN1AZ4EH4FM309112",
+        svg: `<svg viewBox="0 0 64 44" fill="none"><circle cx="32" cy="22" r="15" stroke="#f3f4f6" stroke-width="2.6"/><rect x="8" y="17.5" width="48" height="9" rx="2" fill="#111419" stroke="#d1d5db" stroke-width="2"/><text x="32" y="24.5" text-anchor="middle" fill="#f3f4f6" font-size="6.8" font-weight="800" font-family="sans-serif">NISSAN</text></svg>`,
+        models: [
+          { name: "X-Trail (T32 / NT32)", spec: "2.0L MR20DD Direct Injection" },
+          { name: "Note / e-POWER (E12 / HE12)", spec: "1.2L HR12DE / e-POWER" },
+          { name: "Sylphy / Leaf (TB17 / ZE1)", spec: "1.8L MRA8DE / EV" }
+        ]
+      },
+      {
+        id: "Suzuki", name: "Suzuki", protocol: "ISO 15765-4 CAN • 11-bit 500k",
+        ecu: "Suzuki EPI / Denso CAN", idleRpm: 840, mafBase: 1.5,
+        vin: "JS2YC21H8H6112904",
+        svg: `<svg viewBox="0 0 64 44" fill="none"><path d="M44 10L22 20L38 24L20 34" stroke="#f3f4f6" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        models: [
+          { name: "Wagon R / Stingray (MH55S)", spec: "660cc R06A Hybrid" },
+          { name: "Swift / Baleno (ZC83S / ZC33S)", spec: "1.2L DualJet / 1.4L Boosterjet" },
+          { name: "Alto / Spacia (HA36S)", spec: "660cc R06A" }
+        ]
+      },
+      {
+        id: "Mitsubishi", name: "Mitsubishi", protocol: "ISO 15765-4 CAN • 11-bit 500k",
+        ecu: "Mitsubishi ECI-MULTI CAN", idleRpm: 730, mafBase: 2.8,
+        vin: "JMYSRGF8WHZ007419",
+        svg: `<svg viewBox="0 0 64 44" fill="none"><polygon points="32,5 38,16 32,27 26,16" fill="#f3f4f6"/><polygon points="15,35 21,24 32,27 26,35" fill="#9ca3af"/><polygon points="49,35 43,24 32,27 38,35" fill="#9ca3af"/></svg>`,
+        models: [
+          { name: "Outlander PHEV / ASX", spec: "2.0L / 2.4L MIVEC" },
+          { name: "Montero / Pajero Sport", spec: "2.4L 4N15 MIVEC Turbo Diesel" },
+          { name: "Lancer EX / Mirage", spec: "1.5L 4A91 / 1.2L 3A92" }
+        ]
+      },
+      {
+        id: "BMW", name: "BMW", protocol: "ISO 15765-4 CAN • 11-bit 500k",
+        ecu: "BMW DME / DDE Bosch", idleRpm: 750, mafBase: 2.7,
+        vin: "WBA8E9C50GK551092",
+        svg: `<svg viewBox="0 0 64 44" fill="none"><circle cx="32" cy="22" r="16" stroke="#f3f4f6" stroke-width="2.6"/><circle cx="32" cy="22" r="10.5" stroke="#9ca3af" stroke-width="1.4"/><path d="M32 11.5A10.5 10.5 0 0 1 42.5 22H32V11.5Z" fill="#d1d5db"/><path d="M32 32.5A10.5 10.5 0 0 1 21.5 22H32V32.5Z" fill="#d1d5db"/></svg>`,
+        models: [
+          { name: "3 Series (F30 / G20 318i / 320i)", spec: "1.5L B38 / 2.0L B48 Turbo" },
+          { name: "5 Series (F10 / G30 520d / 530e)", spec: "2.0L B47 Diesel / PHEV" },
+          { name: "X1 / X3 (F48 / G01)", spec: "2.0L TwinPower Turbo" }
+        ]
+      },
+      {
+        id: "Hyundai", name: "Hyundai", protocol: "ISO 15765-4 CAN • 11-bit 500k",
+        ecu: "Hyundai Kefico / Bosch CAN", idleRpm: 740, mafBase: 2.4,
+        vin: "KMHD84LF6HU298114",
+        svg: `<svg viewBox="0 0 64 44" fill="none"><ellipse cx="32" cy="22" rx="22" ry="14" stroke="#f3f4f6" stroke-width="2.4"/><path d="M23 14L38 30M41 14L26 30" stroke="#d1d5db" stroke-width="3" stroke-linecap="round"/></svg>`,
+        models: [
+          { name: "Tucson / Kona", spec: "2.0L Nu MPi / 1.6L T-GDi" },
+          { name: "Elantra / i20 / Venue", spec: "1.6L Gamma / 1.0L Turbo" }
+        ]
+      },
+      {
+        id: "Kia", name: "Kia", protocol: "ISO 15765-4 CAN • 11-bit 500k",
+        ecu: "Kia Kefico / Bosch CAN", idleRpm: 750, mafBase: 2.3,
+        vin: "KNDPMCAC8H7192845",
+        svg: `<svg viewBox="0 0 64 44" fill="none"><rect x="9" y="10" width="46" height="24" rx="6" stroke="#f3f4f6" stroke-width="2.4"/><path d="M16 28L25 16L22 28L35 16L31 28L46 17L42 28" stroke="#f3f4f6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        models: [
+          { name: "Sportage / Sorento", spec: "2.0L MPi / 1.6L T-GDi Hybrid" },
+          { name: "Cerato / Picanto / Seltos", spec: "1.6L / 1.2L / 1.5L" }
+        ]
+      }
+    ];
+
+    /**
+     * 12 LIVE TELEMETRY SENSORS + BATTERY/BUS VOLTAGE CARD
+     */
+    const TELEMETRY_CARDS_DEF = [
+      { key: "rpm", pid: "010C", label: "Engine RPM", unit: "rpm", max: 8000, defaultText: "0" },
+      { key: "speed", pid: "010D", label: "Vehicle Speed", unit: "km/h", max: 240, defaultText: "0" },
+      { key: "coolant", pid: "0105", label: "Coolant Temp", unit: "°C", max: 130, defaultText: "--" },
+      { key: "load", pid: "0104", label: "Engine Load", unit: "%", max: 100, defaultText: "--" },
+      { key: "iat", pid: "010F", label: "Intake Air Temp", unit: "°C", max: 80, defaultText: "--" },
+      { key: "maf", pid: "0110", label: "MAF Airflow", unit: "g/s", max: 80, defaultText: "--" },
+      { key: "map", pid: "010B", label: "MAP Pressure", unit: "kPa", max: 120, defaultText: "--" },
+      { key: "tps", pid: "0111", label: "Throttle TPS", unit: "%", max: 100, defaultText: "--" },
+      { key: "stft", pid: "0106", label: "ST Fuel Trim", unit: "%", max: 25, defaultText: "--" },
+      { key: "ltft", pid: "0107", label: "LT Fuel Trim", unit: "%", max: 25, defaultText: "--" },
+      { key: "o2", pid: "0114", label: "O2 Sensor B1S1", unit: "V", max: 1.0, defaultText: "--" },
+      { key: "timing", pid: "010E", label: "Ignition Timing", unit: "°", max: 45, defaultText: "--" },
+      { key: "volt", pid: "ATRV", label: "Battery / Bus Volt", unit: "V", max: 16, defaultText: "--" }
+    ];
+
+    const DTC_DESCRIPTIONS = {
+      "P0302": {
+        title: "Cylinder 2 Misfire Detected",
+        area: "Spark Plugs & Ignition",
+        en: "Cylinder #2 misfire detected. Inspect spark plug condition, ignition coil pack, and injector spray.",
+        si: "2 වන සිලින්ඩරයේ Misfire වීමක් — Spark plug, Ignition coil සහ wiring පරීක්ෂා කරන්න."
+      },
+      "P0171": {
+        title: "System Too Lean (Bank 1)",
+        area: "Fuel Injectors & Fuel Trim",
+        en: "Air-fuel mixture lean. Check clogged fuel injectors, dirty MAF sensor, or vacuum leak.",
+        si: "ඉන්ධන මිශ්‍රණය Lean වී ඇත — Fuel injectors අවහිර වීමක් හෝ air leak එකක් පරීක්ෂා කරන්න."
+      },
+      "P0131": {
+        title: "O2 Sensor Circuit Low Voltage (Bank 1 Sensor 1)",
+        area: "Engine & Emission Sensors",
+        en: "Upstream O2 sensor voltage low. Inspect O2 sensor, exhaust leak, or fuel pressure.",
+        si: "ඉදිරිපස O2 sensor වෝල්ටීයතාව අඩුයි — O2 sensor හෝ wiring පරීක්ෂා කරන්න."
+      },
+      "P0420": {
+        title: "Catalyst System Efficiency Below Threshold",
+        area: "Emission & Exhaust",
+        en: "Catalytic converter efficiency low or downstream O2 sensor response degraded.",
+        si: "Catalytic converter කාර්යක්ෂමතාව අඩුයි (හෝ පසුපස O2 sensor දෝෂයකි)."
+      }
+    };
+
+    const BLE_SERVICE_PROFILES = [
+      { svc: "0000fff0-0000-1000-8000-00805f9b34fb", ntf: "0000fff1-0000-1000-8000-00805f9b34fb", wrt: "0000fff2-0000-1000-8000-00805f9b34fb" },
+      { svc: "0000ffe0-0000-1000-8000-00805f9b34fb", ntf: "0000ffe1-0000-1000-8000-00805f9b34fb", wrt: "0000ffe1-0000-1000-8000-00805f9b34fb" },
+      { svc: "6e400001-b5a3-f393-e0a9-e50e24dcca9e", ntf: "6e400003-b5a3-f393-e0a9-e50e24dcca9e", wrt: "6e400002-b5a3-f393-e0a9-e50e24dcca9e" }
+    ];
+
+    // App State
+    let selectedBrand = "Toyota";
+    let bleDev = null;
+    let bleWriteChar = null;
+    let bleNotifyChar = null;
+    let bleConnected = false;
+    let simActive = false;
+    let simFaulty = true;
+    let simDtcStore = { "03": ["P0302", "P0171"], "07": ["P0131"], "0A": ["P0420"] };
+    let supportedPids = new Set();
+    let activeDtcModeView = "03";
+    let dtcStore = { "03": [], "07": [], "0A": [] };
+    let rxChunkBuffer = "";
+    let pendingRespResolve = null;
+    let pollTimerId = null;
+    let simCoolant = 86;
+
+    window.addEventListener("DOMContentLoaded", () => {
+      renderBrandEmblems();
+      pickBrand("Toyota");
+      renderPidMatrix();
+      renderTelemetryGrid();
+      renderExtraModules();
+    });
+
+    function renderBrandEmblems() {
+      const grid = document.getElementById("brandLogoGrid");
+      grid.innerHTML = BRAND_LIST.map(b => `
+        <button type="button" id="tile_${b.id}" class="brand-tile ${b.id === selectedBrand ? "active" : ""}" onclick="pickBrand('${b.id}')">
+          ${b.svg}
+          <span>${b.name}</span>
+        </button>
+      `).join("");
+    }
+
+    function pickBrand(id) {
+      selectedBrand = id;
+      document.querySelectorAll(".brand-tile").forEach(el => el.classList.remove("active"));
+      const tile = document.getElementById(`tile_${id}`);
+      if (tile) tile.classList.add("active");
+
+      const b = BRAND_LIST.find(x => x.id === id) || BRAND_LIST[0];
+      document.getElementById("selectedBrandTitle").textContent = b.name;
+      document.getElementById("canProtocolTag").textContent = b.protocol;
+      document.getElementById("ecuProfileValue").textContent = b.ecu;
+
+      const dd = document.getElementById("modelDropdown");
+      dd.innerHTML = b.models.map((m, i) => `<option value="${i}">${m.name}</option>`).join("");
+      onModelChanged();
+      renderExtraModules();
+    }
+
+    function onModelChanged() {
+      const b = BRAND_LIST.find(x => x.id === selectedBrand) || BRAND_LIST[0];
+      const idx = parseInt(document.getElementById("modelDropdown").value, 10) || 0;
+      const m = b.models[idx] || b.models[0];
+      document.getElementById("engineSpecValue").textContent = m.spec;
+      logSerial("SYS", `Selected ${b.name} ${m.name}`);
+    }
+
+    function getVehicleContext() {
+      const b = BRAND_LIST.find(x => x.id === selectedBrand) || BRAND_LIST[0];
+      const idx = parseInt(document.getElementById("modelDropdown").value, 10) || 0;
+      return { brand: b, model: b.models[idx] || b.models[0] };
+    }
+
+    // Toast & Confirmation Modal
+    function notifyToast(msg) {
+      const el = document.getElementById("toastPopup");
+      document.getElementById("toastText").textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add("hidden"), 4500);
+    }
+    function closeToast() { document.getElementById("toastPopup").classList.add("hidden"); }
+
+    function openClearConfirm() {
+      if (!bleConnected && !simActive) {
+        notifyToast("Connect BLE OBD2 or enable Demo Simulator first.");
+        return;
+      }
+      document.getElementById("clearConfirmModal").classList.remove("hidden");
+    }
+    function closeClearConfirm() { document.getElementById("clearConfirmModal").classList.add("hidden"); }
+
+    async function performClearDTC() {
+      closeClearConfirm();
+      const wasPol = Boolean(pollTimerId);
+      stopPolling();
+      await sendELM("04");
+      if (simActive) {
+        simDtcStore["03"] = [];
+        simDtcStore["07"] = [];
+        simFaulty = false;
+        document.getElementById("simModeText").textContent = "Healthy";
+        document.getElementById("simModeText").style.color = "#34d399";
+      }
+      dtcStore["03"] = [];
+      dtcStore["07"] = [];
+      renderDtcView();
+      notifyToast("Mode 04 executed! Stored & Pending DTCs cleared.");
+      if (wasPol) startPolling();
+    }
+
+    // Serial Console
+    function logSerial(dir, text) {
+      const box = document.getElementById("serialLogBox");
+      const row = document.createElement("div");
+      const ts = new Date().toLocaleTimeString([], { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      const safe = String(text).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+      if (dir === "TX") {
+        row.innerHTML = `<span style="color:#6b7280;">[${ts}]</span> <span style="color:#f3f4f6;font-weight:700;">TX &gt;</span> <span>${safe}</span>`;
+      } else if (dir === "RX") {
+        row.innerHTML = `<span style="color:#6b7280;">[${ts}]</span> <span style="color:#34d399;font-weight:700;">RX &lt;</span> <span style="color:#a7f3d0;">${safe}</span>`;
+      } else {
+        row.innerHTML = `<span style="color:#6b7280;">[${ts}]</span> <span style="color:#fbbf24;"># ${safe}</span>`;
+      }
+      box.appendChild(row);
+      box.scrollTop = box.scrollHeight;
+    }
+    function clearSerialLog() {
+      document.getElementById("serialLogBox").innerHTML = `<div style="color:#6b7280;">// Serial log cleared.</div>`;
+    }
+
+    // Web Bluetooth (ELM327 BLE)
+    async function connectBLEAdapter() {
+      if (!navigator.bluetooth) {
+        notifyToast("Web Bluetooth not available here. Use Chrome/Edge or Demo Simulator!");
+        logSerial("SYS", "navigator.bluetooth unavailable. Use Demo Simulator.");
+        return;
+      }
+      if (simActive) stopSimulator();
+
+      try {
+        logSerial("SYS", "Requesting ELM327 BLE adapter...");
+        bleDev = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: BLE_SERVICE_PROFILES.map(p => p.svc)
+        });
+
+        bleDev.addEventListener("gattserverdisconnected", () => {
+          bleConnected = false;
+          stopPolling();
+          setHeaderStatus("idle", "Disconnected", "BLE adapter disconnected.");
+          logSerial("SYS", "BLE disconnected.");
+        });
+
+        setHeaderStatus("busy", `Connecting ${bleDev.name || "OBD2 BLE"}...`, "Connecting GATT UART service...");
+        const server = await bleDev.gatt.connect();
+
+        let matched = null;
+        let svc = null;
+        for (const p of BLE_SERVICE_PROFILES) {
+          try {
+            svc = await server.getPrimaryService(p.svc);
+            if (svc) { matched = p; break; }
+          } catch (_) {}
+        }
+        if (!svc || !matched) throw new Error("No ELM327 BLE UART service found.");
+
+        bleNotifyChar = await svc.getCharacteristic(matched.ntf);
+        bleWriteChar = await svc.getCharacteristic(matched.wrt);
+        await bleNotifyChar.startNotifications();
+        bleNotifyChar.addEventListener("characteristicvaluechanged", (e) => {
+          rxChunkBuffer += new TextDecoder().decode(e.target.value);
+          if (rxChunkBuffer.includes(">")) {
+            const clean = rxChunkBuffer.replace(/>/g, "").trim();
+            rxChunkBuffer = "";
+            logSerial("RX", clean || "OK");
+            if (pendingRespResolve) {
+              const fn = pendingRespResolve;
+              pendingRespResolve = null;
+              fn(clean);
+            }
+          }
+        });
+
+        bleConnected = true;
+        setHeaderStatus("online", `BLE: ${bleDev.name || "ELM327"}`, "Initializing ELM327 & auto-detecting PIDs/VIN...");
+        await sendELM("ATZ");
+        await delay(300);
+        await sendELM("ATE0");
+        await sendELM("ATL0");
+        await sendELM("ATS0");
+        await sendELM("ATSP0");
+
+        await scanSupportedPIDs();
+        await fetchVINOnly();
+        startPolling();
+        notifyToast("BLE OBD2 Connected! Auto PIDs & VIN loaded.");
+      } catch (err) {
+        notifyToast("BLE Error: " + err.message);
+        logSerial("SYS", "BLE Error: " + err.message);
+        setHeaderStatus("idle", "STANDBY", "Plug ELM327 BLE adapter into 16-pin OBD2 port (Ignition ON) or enable Demo Simulator.");
+      }
+    }
+
+    async function sendELM(cmd) {
+      const cleanCmd = cmd.trim().toUpperCase();
+      logSerial("TX", cleanCmd);
+
+      if (simActive) {
+        await delay(35);
+        const simResp = getSimulatedReply(cleanCmd);
+        logSerial("RX", simResp);
+        return simResp;
+      }
+
+      if (!bleConnected || !bleWriteChar) return "";
+      rxChunkBuffer = "";
+      const payload = new TextEncoder().encode(cleanCmd + "\r");
+
+      return new Promise(async (resolve) => {
+        const timer = setTimeout(() => {
+          if (pendingRespResolve) {
+            pendingRespResolve = null;
+            resolve("TIMEOUT");
+          }
+        }, 2400);
+
+        pendingRespResolve = (resp) => {
+          clearTimeout(timer);
+          resolve(resp);
+        };
+
+        try {
+          if (bleWriteChar.properties.writeWithoutResponse) {
+            await bleWriteChar.writeValueWithoutResponse(payload);
+          } else {
+            await bleWriteChar.writeValue(payload);
+          }
+        } catch (_) {
+          clearTimeout(timer);
+          pendingRespResolve = null;
+          resolve("ERROR");
+        }
+      });
+    }
+
+    // Demo Simulator
+    function toggleSimulator() {
+      if (simActive) stopSimulator();
+      else startSimulator();
+    }
+
+    async function startSimulator() {
+      if (bleConnected) disconnectLink();
+      simActive = true;
+      simFaulty = true;
+      simDtcStore = { "03": ["P0302", "P0171"], "07": ["P0131"], "0A": ["P0420"] };
+      document.getElementById("simPanelControls").classList.remove("hidden");
+      document.getElementById("headerDemoText").textContent = "Stop Demo";
+      const ctx = getVehicleContext();
+      setHeaderStatus("sim", "DEMO SIMULATOR", `Simulating ${ctx.brand.name} ${ctx.model.name} (${ctx.brand.ecu})`);
+      logSerial("SYS", `Simulator started for ${ctx.brand.name}`);
+      await scanSupportedPIDs();
+      await fetchVINOnly();
+      startPolling();
+      notifyToast("Demo Simulator running! Live 12 sensors, VIN & PIDs active.");
+    }
+
+    function stopSimulator() {
+      simActive = false;
+      stopPolling();
+      document.getElementById("simPanelControls").classList.add("hidden");
+      document.getElementById("headerDemoText").textContent = "Demo: Healthy / Faulty";
+      setHeaderStatus("idle", "STANDBY", "Plug ELM327 BLE adapter into 16-pin OBD2 port (Ignition ON) or enable Demo Simulator.");
+    }
+
+    function updateThrottleLabel(v) {
+      document.getElementById("simThrottleLabel").textContent = `${v}%`;
+    }
+
+    function toggleHealthyFaulty() {
+      simFaulty = !simFaulty;
+      const el = document.getElementById("simModeText");
+      if (simFaulty) {
+        simDtcStore["03"] = ["P0302", "P0171"];
+        simDtcStore["07"] = ["P0131"];
+        el.textContent = "Faulty";
+        el.style.color = "#fbbf24";
+        notifyToast("Simulator set to FAULTY vehicle mode.");
+      } else {
+        simDtcStore["03"] = [];
+        simDtcStore["07"] = [];
+        el.textContent = "Healthy";
+        el.style.color = "#34d399";
+        notifyToast("Simulator set to HEALTHY vehicle mode.");
+      }
+    }
+
+    function getSimulatedReply(cmd) {
+      const ctx = getVehicleContext();
+      const thr = parseInt(document.getElementById("simThrottle").value, 10) || 0;
+      const j = Math.floor(Math.random() * 20) - 10;
+
+      if (cmd === "ATZ") return "ELM327 v1.5";
+      if (cmd === "ATE0" || cmd === "ATL0" || cmd === "ATS0" || cmd.startsWith("ATSP") || cmd.startsWith("ATSH")) return "OK";
+      if (cmd === "ATRV") return (simFaulty ? 13.3 : 14.2).toFixed(1) + "V";
+      if (cmd === "0100") return "4100BE3FB813";
+      if (cmd === "0120") return "412080000001";
+      if (cmd === "0140") return "414040000000";
+      if (cmd === "0902") {
+        const hexVin = ctx.brand.vin.split("").map(ch => ch.charCodeAt(0).toString(16).toUpperCase()).join("");
+        return "490201" + hexVin;
+      }
+      if (cmd === "010C") {
+        const rpm = Math.max(680, Math.round(ctx.brand.idleRpm + thr * 55 + (simFaulty && thr < 10 ? j * 2 : j)));
+        const raw = rpm * 4;
+        return "410C" + toHex((raw >> 8) & 0xFF) + toHex(raw & 0xFF);
+      }
+      if (cmd === "010D") return "410D" + toHex(Math.round(thr * 1.6));
+      if (cmd === "0105") {
+        if (simCoolant < 91) simCoolant += 1;
+        return "4105" + toHex(simCoolant + 40);
+      }
+      if (cmd === "0104") return "4104" + toHex(Math.round(((16 + thr * 0.8) * 255) / 100));
+      if (cmd === "010F") return "410F" + toHex(34 + 40);
+      if (cmd === "0110") {
+        const mRaw = Math.round((ctx.brand.mafBase + thr * 0.45) * 100);
+        return "4110" + toHex((mRaw >> 8) & 0xFF) + toHex(mRaw & 0xFF);
+      }
+      if (cmd === "010B") return "410B" + toHex(Math.min(102, Math.round(30 + thr * 0.68)));
+      if (cmd === "0111") return "4111" + toHex(Math.round(((12 + thr * 0.82) * 255) / 100));
+      if (cmd === "0106") return "4106" + toHex(Math.round(((simFaulty ? 15.8 : 1.4) * 128) / 100 + 128));
+      if (cmd === "0107") return "4107" + toHex(Math.round(((simFaulty ? 18.2 : 2.0) * 128) / 100 + 128));
+      if (cmd === "0114") {
+        const v = simFaulty ? 0.11 : (0.15 + Math.abs(Math.sin(Date.now() / 400)) * 0.7);
+        return "4114" + toHex(Math.round(v * 200)) + "FF";
+      }
+      if (cmd === "010E") return "410E" + toHex(Math.round(((simFaulty ? 6.5 : 15.0) + 64) * 2));
+      if (cmd === "03") {
+        const list = simFaulty ? simDtcStore["03"] : [];
+        return list.length ? "43" + list.map(dtcToHex).join("") : "430000";
+      }
+      if (cmd === "07") {
+        const list = simFaulty ? simDtcStore["07"] : [];
+        return list.length ? "47" + list.map(dtcToHex).join("") : "470000";
+      }
+      if (cmd === "0A") {
+        const list = simDtcStore["0A"];
+        return list.length ? "4A" + list.map(dtcToHex).join("") : "4A0000";
+      }
+      if (cmd === "04") {
+        simDtcStore["03"] = [];
+        simDtcStore["07"] = [];
+        return "44";
+      }
+      return "NO DATA";
+    }
+
+    function dtcToHex(code) {
+      const pMap = { P: 0, C: 1, B: 2, U: 3 };
+      const p = pMap[code[0]] ?? 0;
+      const d1 = parseInt(code[1], 16) || 0;
+      const d2 = parseInt(code[2], 16) || 0;
+      return toHex((p << 6) | (d1 << 4) | d2) + code.slice(3, 5).toUpperCase();
+    }
+
+    function toHex(n) {
+      return Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0").toUpperCase();
+    }
+
+    // Supported PIDs Matrix (0100 / 0120 / 0140)
+    function renderPidMatrix() {
+      const grid = document.getElementById("supportedPidMatrix");
+      grid.innerHTML = TELEMETRY_CARDS_DEF.filter(c => c.pid.startsWith("01")).map(item => {
+        const state = supportedPids.size === 0 ? null : supportedPids.has(item.pid);
+        const cls = state === true ? "is-supported" : (state === false ? "is-unsupported" : "");
+        const badge = state === true
+          ? `<span class="tag tag-ok" style="padding:0.1rem 0.42rem;font-size:0.6rem;">SUPPORTED</span>`
+          : (state === false
+            ? `<span class="tag tag-grey" style="padding:0.1rem 0.42rem;font-size:0.6rem;">UNSUPPORTED</span>`
+            : `<span class="tag tag-grey" style="padding:0.1rem 0.42rem;font-size:0.6rem;">PENDING</span>`);
+        return `
+          <div class="pid-cell ${cls}">
+            <div>
+              <strong style="font-family:var(--font-mono);color:#f3f4f6;">${item.pid}</strong>
+              <span style="color:#9ca3af;margin-left:4px;">${item.label}</span>
+            </div>
+            ${badge}
+          </div>
+        `;
+      }).join("");
+
+      const sum = document.getElementById("pidSupportSummary");
+      const pidCards = TELEMETRY_CARDS_DEF.filter(c => c.pid.startsWith("01"));
+      if (supportedPids.size === 0) {
+        sum.textContent = `0 / ${pidCards.length} SUPPORTED`;
+        sum.className = "tag tag-grey";
+      } else {
+        const okCount = pidCards.filter(c => supportedPids.has(c.pid)).length;
+        sum.textContent = `${okCount} / ${pidCards.length} SUPPORTED`;
+        sum.className = "tag tag-ok";
+      }
+    }
+
+    async function scanSupportedPIDs() {
+      if (!bleConnected && !simActive) {
+        notifyToast("Connect BLE OBD2 or enable Demo Simulator first.");
+        return;
+      }
+      const next = new Set();
+      const ranges = [
+        { cmd: "0100", hdr: "4100", start: 0x01 },
+        { cmd: "0120", hdr: "4120", start: 0x21 },
+        { cmd: "0140", hdr: "4140", start: 0x41 }
+      ];
+      for (const r of ranges) {
+        const bytes = parseHex(await sendELM(r.cmd), r.hdr);
+        if (bytes.length >= 4) {
+          for (let i = 0; i < 4; i++) {
+            for (let bit = 0; bit < 8; bit++) {
+              if ((bytes[i] >> (7 - bit)) & 1) {
+                next.add("01" + (r.start + i * 8 + bit).toString(16).padStart(2, "0").toUpperCase());
+              }
+            }
+          }
+        }
+      }
+      if (next.size === 0) {
+        TELEMETRY_CARDS_DEF.filter(c => c.pid.startsWith("01")).forEach(c => next.add(c.pid));
+      }
+      supportedPids = next;
+      renderPidMatrix();
+      renderTelemetryGrid();
+    }
+
+    // VIN (Mode 09 PID 02)
+    async function fetchVINOnly() {
+      if (!bleConnected && !simActive) {
+        notifyToast("Connect BLE OBD2 or enable Demo Simulator first.");
+        return;
+      }
+      const resp = await sendELM("0902");
+      const clean = resp.replace(/\s+/g, "").toUpperCase();
+      const idx = clean.indexOf("4902");
+      if (idx !== -1) {
+        let hexStr = clean.slice(idx + 4);
+        if (hexStr.startsWith("01") && hexStr.length > 34) hexStr = hexStr.slice(2);
+        let vin = "";
+        for (let i = 0; i + 1 < hexStr.length; i += 2) {
+          const code = parseInt(hexStr.slice(i, i + 2), 16);
+          if (code >= 48 && code <= 90) vin += String.fromCharCode(code);
+        }
+        if (vin.length >= 11) {
+          document.getElementById("vinValue").textContent = vin.slice(0, 17);
+          return;
+        }
+      }
+      document.getElementById("vinValue").textContent = "UNAVAILABLE";
+    }
+
+    // Telemetry Cards Grid (12 PIDs + Battery Voltage)
+    function renderTelemetryGrid(values = {}) {
+      const grid = document.getElementById("liveTelemetryGrid");
+      grid.innerHTML = TELEMETRY_CARDS_DEF.map(def => {
+        const isSup = def.pid === "ATRV" ? (bleConnected || simActive) : (supportedPids.size === 0 ? true : supportedPids.has(def.pid));
+        const val = values[def.key] !== undefined ? values[def.key] : def.defaultText;
+        const numVal = parseFloat(val);
+        const pct = !Number.isNaN(numVal) ? Math.min(100, Math.max(0, (Math.abs(numVal) / def.max) * 100)) : 0;
+
+        const statusLabel = !isSup
+          ? `<span style="color:#6b7280;">UNSUPPORTED</span>`
+          : ((bleConnected || simActive)
+            ? `<span style="color:#34d399;">SUPPORTED / ACTIVE</span>`
+            : `<span style="color:#9ca3af;">READY</span>`);
+
+        return `
+          <div class="sensor-card" style="${!isSup ? "opacity:0.55;" : ""}">
+            <div class="sensor-head">
+              <span>${def.label}</span>
+              <span style="font-family:var(--font-mono);color:#6b7280;">${def.pid}</span>
+            </div>
+            <div class="sensor-val-row">
+              <span class="sensor-val">${val}</span>
+              <span class="sensor-unit">${def.unit}</span>
+            </div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${pct.toFixed(1)}%;"></div></div>
+            <div class="sensor-foot">${statusLabel}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    let latestTelemetry = {};
+
+    function parseHex(raw, hdr) {
+      if (!raw) return [];
+      const clean = raw.replace(/\s+/g, "").toUpperCase();
+      const pos = clean.indexOf(hdr);
+      if (pos === -1) return [];
+      const sub = clean.slice(pos + hdr.length);
+      const out = [];
+      for (let i = 0; i + 1 < sub.length; i += 2) {
+        const v = parseInt(sub.slice(i, i + 2), 16);
+        if (!Number.isNaN(v)) out.push(v);
+      }
+      return out;
+    }
+
+    function decodeTelemetryBatch(rawMap) {
+      const next = { ...latestTelemetry };
+      let b = parseHex(rawMap["010C"], "410C");
+      if (b.length >= 2) next.rpm = Math.round(((b[0] * 256) + b[1]) / 4);
+
+      b = parseHex(rawMap["010D"], "410D");
+      if (b.length >= 1) next.speed = b[0];
+
+      b = parseHex(rawMap["0105"], "4105");
+      if (b.length >= 1) next.coolant = b[0] - 40;
+
+      b = parseHex(rawMap["0104"], "4104");
+      if (b.length >= 1) next.load = Math.round((b[0] * 100) / 255);
+
+      b = parseHex(rawMap["010F"], "410F");
+      if (b.length >= 1) next.iat = b[0] - 40;
+
+      b = parseHex(rawMap["0110"], "4110");
+      if (b.length >= 2) next.maf = (((b[0] * 256) + b[1]) / 100).toFixed(2);
+
+      b = parseHex(rawMap["010B"], "410B");
+      if (b.length >= 1) next.map = b[0];
+
+      b = parseHex(rawMap["0111"], "4111");
+      if (b.length >= 1) next.tps = Math.round((b[0] * 100) / 255);
+
+      b = parseHex(rawMap["0106"], "4106");
+      if (b.length >= 1) next.stft = (((b[0] - 128) * 100) / 128).toFixed(1);
+
+      b = parseHex(rawMap["0107"], "4107");
+      if (b.length >= 1) next.ltft = (((b[0] - 128) * 100) / 128).toFixed(1);
+
+      b = parseHex(rawMap["0114"], "4114");
+      if (b.length >= 1) next.o2 = (b[0] / 200).toFixed(2);
+
+      b = parseHex(rawMap["010E"], "410E");
+      if (b.length >= 1) next.timing = ((b[0] / 2) - 64).toFixed(1);
+
+      if (rawMap["ATRV"]) {
+        const m = rawMap["ATRV"].match(/(\d+\.\d+)/);
+        if (m) next.volt = m[1];
+      }
+
+      latestTelemetry = next;
+      return next;
+    }
+
+    function startPolling() {
+      stopPolling();
+      const tag = document.getElementById("streamStateTag");
+      tag.textContent = "LIVE STREAM";
+      tag.className = "tag tag-ok";
+
+      let cycle = 0;
+      pollTimerId = setInterval(async () => {
+        if (!bleConnected && !simActive) return;
+        const r = {};
+        r["010C"] = await sendELM("010C");
+        r["010D"] = await sendELM("010D");
+        r["0111"] = await sendELM("0111");
+        r["0110"] = await sendELM("0110");
+
+        if (cycle % 2 === 0) {
+          r["0105"] = await sendELM("0105");
+          r["0104"] = await sendELM("0104");
+          r["010B"] = await sendELM("010B");
+          r["010F"] = await sendELM("010F");
+          r["0106"] = await sendELM("0106");
+          r["0107"] = await sendELM("0107");
+          r["0114"] = await sendELM("0114");
+          r["010E"] = await sendELM("010E");
+          r["ATRV"] = await sendELM("ATRV");
+        }
+        cycle++;
+        renderTelemetryGrid(decodeTelemetryBatch(r));
+      }, 800);
+    }
+
+    function stopPolling() {
+      if (pollTimerId) { clearInterval(pollTimerId); pollTimerId = null; }
+      const tag = document.getElementById("streamStateTag");
+      tag.textContent = "STREAM IDLE";
+      tag.className = "tag tag-grey";
+    }
+
+    // Additional Vehicle Systems (6 Modules) + CAN Header Probe
+    function renderExtraModules() {
+      const ctx = getVehicleContext();
+      const mods = [
+        { name: "Engine / PCM", hdr: "7E0", pill: "tag-ok", st: "STANDARD OBD2", en: "Primary powertrain & emission PIDs supported via standard OBD-II.", si: "Engine/PCM මූලික දත්ත Standard OBD2 හරහා කියවිය හැක." },
+        { name: "ABS / Brakes", hdr: "7B0", pill: "tag-warn", st: "OEM CAN", en: "ABS wheel speed & brake faults typically require OEM CAN header/UDS.", si: "ABS දෝෂ සඳහා Brand-specific CAN ID අවශ්‍ය වේ." },
+        { name: "SRS Airbag", hdr: "780", pill: "tag-warn", st: "OEM PROTECTED", en: "Airbag module diagnostics are restricted to OEM security/UDS frames.", si: "Airbag (SRS) පද්ධතිය OEM diagnostic commands මගින් පරීක්ෂා කෙරේ." },
+        { name: "Hybrid / EV System", hdr: "7E2", pill: "tag-ok", st: "CAN PROBEABLE", en: `Hybrid/HV control data for ${ctx.brand.name} can be probed via custom CAN header.`, si: `${ctx.brand.name} Hybrid/HV පද්ධතිය CAN header (ATSH) හරහා probe කළ හැක.` },
+        { name: "Automatic / CVT Trans", hdr: "7E1", pill: "tag-ok", st: "OBD2 + CAN", en: "Transmission status & shift PIDs accessible on supported ECUs/headers.", si: "Transmission/CVT තත්ත්වය OBD2 හෝ TCM CAN header හරහා පරීක්ෂා කළ හැක." },
+        { name: "BCM / Body", hdr: "750", pill: "tag-warn", st: "BODY BUS", en: "Body control, doors, lights, and TPMS sit on OEM body bus addresses.", si: "Body/BCM පද්ධතිය OEM bus commands වලින් පාලනය වේ." }
+      ];
+
+      document.getElementById("extraModulesGrid").innerHTML = mods.map(m => `
+        <div class="mod-card">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem;">
+              <strong style="font-size:0.86rem;color:#f3f4f6;">${m.name}</strong>
+              <span class="tag ${m.pill}">${m.st}</span>
+            </div>
+            <div style="font-family:var(--font-mono);font-size:0.69rem;color:#9ca3af;margin-top:0.25rem;">
+              Header: ATSH ${m.hdr}
+            </div>
+            <p class="mod-en" style="margin-top:0.5rem;">${m.en}</p>
+          </div>
+          <div class="mod-si">${m.si}</div>
+        </div>
+      `).join("");
+    }
+
+    async function runCustomCANProbe() {
+      if (!bleConnected && !simActive) {
+        notifyToast("Connect BLE OBD2 or enable Demo Simulator first.");
+        return;
+      }
+      const hdr = document.getElementById("customCanHeader").value.trim().toUpperCase();
+      const pid = document.getElementById("customProbePid").value.trim().toUpperCase() || "0100";
+      if (!hdr) {
+        notifyToast("Enter a CAN header like 7E2 or 7B0.");
+        return;
+      }
+      await sendELM(`ATSH${hdr}`);
+      const resp = await sendELM(pid);
+      await sendELM("ATSH7DF");
+      notifyToast(`CAN ${hdr} [${pid}] -> ${resp || "NO DATA"}`);
+    }
+
+    // Full 5-System Scan
+    async function runFullSystemScan() {
+      if (!bleConnected && !simActive) {
+        notifyToast("Connect BLE OBD2 or enable Demo Simulator first.");
+        return;
+      }
+      const wasPol = Boolean(pollTimerId);
+      stopPolling();
+
+      const btn = document.getElementById("btnRunSystemScan");
+      btn.disabled = true;
+      const box = document.getElementById("fullScanProgress");
+      const bar = document.getElementById("fullScanBar");
+      const lbl = document.getElementById("fullScanStepLabel");
+      const pct = document.getElementById("fullScanPctLabel");
+      box.classList.remove("hidden");
+
+      const ctx = getVehicleContext();
+      const raw = {};
+
+      lbl.textContent = "[1/5] Scanning Spark Plugs & Ignition Coils (010E / 010C)...";
+      pct.textContent = "20%"; bar.style.width = "20%";
+      raw["010E"] = await sendELM("010E");
+      raw["010C"] = await sendELM("010C");
+      await delay(150);
+
+      lbl.textContent = "[2/5] Scanning Engine & Emission Sensors (MAF, MAP, O2, ECT, IAT, TPS)...";
+      pct.textContent = "45%"; bar.style.width = "45%";
+      raw["0110"] = await sendELM("0110");
+      raw["010B"] = await sendELM("010B");
+      raw["0114"] = await sendELM("0114");
+      raw["0105"] = await sendELM("0105");
+      raw["010F"] = await sendELM("010F");
+      raw["0111"] = await sendELM("0111");
+      await delay(150);
+
+      lbl.textContent = "[3/5] Scanning Fuel Injectors & Fuel Trim (0106 / 0107 / 0104)...";
+      pct.textContent = "70%"; bar.style.width = "70%";
+      raw["0106"] = await sendELM("0106");
+      raw["0107"] = await sendELM("0107");
+      raw["0104"] = await sendELM("0104");
+      await delay(150);
+
+      lbl.textContent = "[4/5] Reading Stored (03), Pending (07) & Permanent (0A) DTCs...";
+      pct.textContent = "88%"; bar.style.width = "88%";
+      dtcStore["03"] = decodeDTCsFromHex(await sendELM("03"), "43");
+      dtcStore["07"] = decodeDTCsFromHex(await sendELM("07"), "47");
+      dtcStore["0A"] = decodeDTCsFromHex(await sendELM("0A"), "4A");
+      renderDtcView();
+      await delay(140);
+
+      lbl.textContent = "[5/5] Checking ECU Readiness & Battery / Charging Voltage (ATRV)...";
+      pct.textContent = "100%"; bar.style.width = "100%";
+      raw["ATRV"] = await sendELM("ATRV");
+      await delay(140);
+
+      const d = decodeTelemetryBatch(raw);
+      renderTelemetryGrid(d);
+      renderFiveSubsystemCards(ctx, d, dtcStore["03"]);
+
+      lbl.textContent = `Full System Scan Complete — ${ctx.brand.name} ${ctx.model.name}`;
+      btn.disabled = false;
+      notifyToast("Full Vehicle System Scan Complete!");
+      if (wasPol) startPolling();
+    }
+
+    function renderFiveSubsystemCards(ctx, d, stored) {
+      const misfires = stored.filter(c => c.startsWith("P030"));
+      const fuelErrs = stored.filter(c => ["P0171", "P0172", "P0201"].includes(c));
+      const sensErrs = stored.filter(c => ["P0131", "P0101", "P0118"].includes(c));
+
+      const timing = parseFloat(d.timing ?? 15.0);
+      const stft = parseFloat(d.stft ?? 1.5);
+      const ltft = parseFloat(d.ltft ?? 2.0);
+      const o2 = parseFloat(d.o2 ?? 0.45);
+      const volt = parseFloat(d.volt ?? 14.2);
+
+      let pSt = "OK", pCls = "ok", pTag = "tag-ok";
+      let pEn = "Ignition timing & misfire check normal. Inspect spark plugs at scheduled intervals.";
+      let pSi = "Spark plugs සහ Ignition coils හොඳ තත්ත්වයේ ඇත.";
+      if (misfires.length || timing < 8) {
+        pSt = "FAULT"; pCls = "bad"; pTag = "tag-bad";
+        pEn = `Misfire/timing issue (${misfires.join(", ") || `${timing}°`}). Inspect spark plugs, plug gap & ignition coils.`;
+        pSi = `Misfire හෝ Timing දෝෂයකි (${misfires.join(", ") || `${timing}°`}). Spark plugs සහ Ignition coils පරීක්ෂා කරන්න.`;
+      }
+
+      let sSt = "OK", sCls = "ok", sTag = "tag-ok";
+      let sEn = "MAF, MAP, O2 sensor, coolant, IAT, and TPS signals are within normal range.";
+      let sSi = "MAF, MAP, O2, Coolant සහ Throttle sensors නිවැරදිව ක්‍රියා කරයි.";
+      if (sensErrs.length || o2 < 0.14) {
+        sSt = "WARN"; sCls = "warn"; sTag = "tag-warn";
+        sEn = `Sensor warning (${sensErrs.join(", ") || `O2: ${o2}V`}). Clean MAF & check O2 sensor circuit.`;
+        sSi = `Sensor කියවීමේ අවධානය අවශ්‍යයි (${sensErrs.join(", ") || `O2: ${o2}V`}).`;
+      }
+
+      let iSt = "OK", iCls = "ok", iTag = "tag-ok";
+      let iEn = `Fuel trims (STFT ${stft}%, LTFT ${ltft}%) balanced. Fuel injector delivery normal.`;
+      let iSi = `Fuel Trim (${stft}% / ${ltft}%) සමබරයි. Fuel injectors හොඳින් ක්‍රියා කරයි.`;
+      if (fuelErrs.length || Math.abs(ltft) > 12) {
+        iSt = "FAULT"; iCls = "bad"; iTag = "tag-bad";
+        iEn = `Fuel trim offset (LTFT ${ltft}%). Check clogged fuel injectors, fuel pressure, or vacuum leaks.`;
+        iSi = `Fuel trim වැඩියි (LTFT ${ltft}%). Fuel injectors අවහිර වීමක් හෝ air leak පරීක්ෂා කරන්න.`;
+      }
+
+      const dSt = stored.length === 0 ? "OK" : "FAULT";
+      const dCls = stored.length === 0 ? "ok" : "bad";
+      const dTag = stored.length === 0 ? "tag-ok" : "tag-bad";
+      const dEn = stored.length === 0 ? "No stored DTCs (Mode 03) in ECU." : `${stored.length} stored DTC(s): ${stored.join(", ")}.`;
+      const dSi = stored.length === 0 ? "Stored fault codes කිසිවක් නැත." : `Stored DTCs ${stored.length} ක් හමු විය: ${stored.join(", ")}.`;
+
+      let eSt = "READY", eCls = "ok", eTag = "tag-ok";
+      let eEn = `Charging/battery voltage (${volt}V) & ${ctx.brand.ecu} CAN bus ready.`;
+      let eSi = `Battery/Charging (${volt}V) සහ ECU සන්නිවේදනය සූදානම් තත්ත්වයේ ඇත.`;
+      if (volt < 12.2 || volt > 15.2) {
+        eSt = "WARN"; eCls = "warn"; eTag = "tag-warn";
+        eEn = `Voltage (${volt}V) outside normal 13.5V–14.6V range. Test battery & alternator.`;
+        eSi = `වෝල්ටීයතාව (${volt}V) අසාමාන්‍යයි — බැටරිය සහ Alternator පරීක්ෂා කරන්න.`;
+      }
+
+      const badge = document.getElementById("fullScanHealthTag");
+      if ([pSt, iSt, dSt].includes("FAULT")) {
+        badge.textContent = "FAULTS FOUND"; badge.className = "tag tag-bad";
+      } else if ([sSt, eSt].includes("WARN")) {
+        badge.textContent = "WARNING"; badge.className = "tag tag-warn";
+      } else {
+        badge.textContent = "ALL SYSTEMS OK"; badge.className = "tag tag-ok";
+      }
+
+      const cards = [
+        { title: "1. Spark Plugs & Ignition Coils", st: pSt, cls: pCls, tag: pTag, kv: [["Timing", `${timing}°`], ["Misfire", misfires.length ? misfires.join(",") : "0"], ["RPM", `${d.rpm ?? 0}`], ["Coils", pSt === "OK" ? "OK" : "Inspect"]], en: pEn, si: pSi },
+        { title: "2. Engine & Emission Sensors", st: sSt, cls: sCls, tag: sTag, kv: [["MAF/MAP", `${d.maf ?? "--"}/${d.map ?? "--"}`], ["O2 B1S1", `${o2}V`], ["ECT/IAT", `${d.coolant ?? "--"}°/${d.iat ?? "--"}°`], ["TPS", `${d.tps ?? "--"}%`]], en: sEn, si: sSi },
+        { title: "3. Fuel Injectors & Fuel Trim", st: iSt, cls: iCls, tag: iTag, kv: [["STFT", `${stft}%`], ["LTFT", `${ltft}%`], ["Load", `${d.load ?? "--"}%`], ["Injectors", iSt === "OK" ? "Balanced" : "Check"]], en: iEn, si: iSi },
+        { title: "4. Fault Codes (DTC)", st: dSt, cls: dCls, tag: dTag, kv: [["Stored", `${stored.length}`], ["Pending", `${dtcStore["07"].length}`], ["Perm", `${dtcStore["0A"].length}`], ["Mode", "03/07/0A"]], en: dEn, si: dSi },
+        { title: "5. ECU, Readiness & Battery", st: eSt, cls: eCls, tag: eTag, kv: [["Voltage", `${volt}V`], ["Brand", ctx.brand.name], ["Bus", "CAN"], ["State", eSt]], en: eEn, si: eSi }
+      ];
+
+      document.getElementById("fullScanCardsGrid").innerHTML = cards.map(c => `
+        <div class="report-card ${c.cls}">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem;">
+              <strong style="font-size:0.86rem;color:#f3f4f6;">${c.title}</strong>
+              <span class="tag ${c.tag}">${c.st}</span>
+            </div>
+            <div class="mini-kv" style="margin-top:0.55rem;">
+              ${c.kv.map(([k, val]) => `<div><small>${k}</small><span>${val}</span></div>`).join("")}
+            </div>
+            <p class="mod-en" style="margin-top:0.55rem;">${c.en}</p>
+          </div>
+          <div class="mod-si">${c.si}</div>
+        </div>
+      `).join("");
+    }
+
+    // Multi-Mode DTCs (03 / 07 / 0A)
+    function decodeDTCsFromHex(raw, hdr) {
+      const b = parseHex(raw, hdr);
+      const prefixes = ["P", "C", "B", "U"];
+      const list = [];
+      for (let i = 0; i + 1 < b.length; i += 2) {
+        if (b[i] === 0 && b[i + 1] === 0) continue;
+        const p = prefixes[(b[i] & 0xC0) >> 6];
+        const d1 = (b[i] & 0x30) >> 4;
+        const d2 = (b[i] & 0x0F).toString(16).toUpperCase();
+        const r = b[i + 1].toString(16).padStart(2, "0").toUpperCase();
+        list.push(`${p}${d1}${d2}${r}`);
+      }
+      return [...new Set(list)];
+    }
+
+    async function readDTCsByMode(mode) {
+      if (!bleConnected && !simActive) {
+        notifyToast("Connect BLE OBD2 or enable Demo Simulator first.");
+        return;
+      }
+      const hdrMap = { "03": "43", "07": "47", "0A": "4A" };
+      dtcStore[mode] = decodeDTCsFromHex(await sendELM(mode), hdrMap[mode]);
+      selectDtcView(mode);
+      notifyToast(`Mode ${mode} scan complete (${dtcStore[mode].length} code(s)).`);
+    }
+
+    function selectDtcView(mode) {
+      activeDtcModeView = mode;
+      ["03", "07", "0A"].forEach(m => {
+        const el = document.getElementById("dtcTab" + m);
+        if (el) el.classList.toggle("active", m === mode);
+      });
+      renderDtcView();
+    }
+
+    function renderDtcView() {
+      const codes = dtcStore[activeDtcModeView] || [];
+      const container = document.getElementById("dtcResultsContainer");
+      const labelMap = { "03": "Stored", "07": "Pending", "0A": "Permanent" };
+
+      if (codes.length === 0) {
+        container.innerHTML = `<div style="padding:1.2rem;border-radius:12px;background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.3);color:#34d399;font-size:0.82rem;"><strong>✓ No ${labelMap[activeDtcModeView]} DTCs (Mode ${activeDtcModeView})</strong></div>`;
+        return;
+      }
+
+      container.innerHTML = codes.map(code => {
+        const info = DTC_DESCRIPTIONS[code] || {
+          title: `OBD-II Trouble Code (${code})`,
+          area: "Powertrain / ECU",
+          en: "Diagnostic fault code reported by ECU. Inspect related sensor and wiring.",
+          si: "ECU මගින් වාර්තා කළ දෝෂ කේතයකි — අදාළ sensor සහ wiring පරීක්ෂා කරන්න."
+        };
+        return `
+          <div class="dtc-row-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:0.5rem;">
+                <span class="tag tag-bad">${code}</span>
+                <strong style="font-size:0.84rem;color:#f3f4f6;">${info.title}</strong>
+              </div>
+              <span style="font-size:0.7rem;color:#9ca3af;">${info.area}</span>
+            </div>
+            <p class="mod-en" style="margin-top:0.4rem;">${info.en}</p>
+            <div class="mod-si" style="margin-top:0.32rem;">${info.si}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Raw AT/PID Serial Terminal
+    async function sendCustomSerial(cmd) {
+      if (!bleConnected && !simActive) {
+        notifyToast("Connect BLE OBD2 or enable Demo Simulator first.");
+        return;
+      }
+      await sendELM(cmd);
+    }
+
+    async function onSerialFormSubmit(ev) {
+      ev.preventDefault();
+      const inp = document.getElementById("serialCmdInput");
+      const val = inp.value.trim();
+      if (!val) return;
+      inp.value = "";
+      await sendCustomSerial(val);
+    }
+
+    function setHeaderStatus(state, pillText, detailText) {
+      const pill = document.getElementById("liveConnBadge");
+      const btnDisc = document.getElementById("btnDisconnectLink");
+      document.getElementById("connStatusDetail").textContent = detailText;
+      pill.textContent = pillText;
+
+      if (state === "online") {
+        pill.className = "tag tag-ok"; btnDisc.classList.remove("hidden");
+      } else if (state === "sim") {
+        pill.className = "tag tag-grey"; btnDisc.classList.remove("hidden");
+      } else if (state === "busy") {
+        pill.className = "tag tag-warn"; btnDisc.classList.add("hidden");
+      } else {
+        pill.className = "tag tag-grey"; btnDisc.classList.add("hidden");
+      }
+    }
+
+    function disconnectLink() {
+      stopPolling();
+      if (simActive) stopSimulator();
+      if (bleDev && bleDev.gatt && bleDev.gatt.connected) bleDev.gatt.disconnect();
+      bleConnected = false;
+      latestTelemetry = {};
+      renderTelemetryGrid({});
+      setHeaderStatus("idle", "STANDBY", "Plug ELM327 BLE adapter into 16-pin OBD2 port (Ignition ON) or enable Demo Simulator.");
+    }
+
+    function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    function downloadScannerHTML() {
+      try {
+        const source = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+        const blob = new Blob([source], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "OBD2-Telemetry-Scanner.html";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        notifyToast("Downloading OBD2-Telemetry-Scanner.html...");
+      } catch (err) {
+        notifyToast("Download error: " + err.message);
+      }
+    }
+  </script>
+</body>
+</html>
